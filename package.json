@@ -6,7 +6,10 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "lint": "eslint"
+    "lint": "eslint",
+    "media:generate": "node scripts/generate-media.mjs",
+    "predev": "npm run media:generate",
+    "prebuild": "npm run media:generate"
   },
   "dependencies": {
     "clsx": "^2.1.1",
@@ -15,6 +18,7 @@
     "next": "16.5.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
+    "server-only": "^0.0.1",
     "tailwind-merge": "^3.7.3",
     "zod": "^4.6.7"
   },
