@@ -1,4 +1,8 @@
 {
   "version": 1,
-  "files": []
+  "files": [
+    "/images/brand/logo-dark.png",
+    "/images/brand/logo-primary.png",
+    "/images/brand/logo-symbol.png"
+  ]
 }
