@@ -28,7 +28,11 @@ import {
   isSiteIndexingEnabled,
 } from "@/lib/seo/metadata";
 
-import HomePage from "@/components/home/HomePage";
+import HomePage from
+  "@/components/home/HomePage";
+
+import InvestmentPage from
+  "@/components/investment/InvestmentPage";
 
 import PageRenderer from
   "@/components/pages/PageRenderer";
@@ -36,7 +40,8 @@ import PageRenderer from
 import StructuredData from
   "@/components/seo/StructuredData";
 
-import Container from "@/components/ui/Container";
+import Container from
+  "@/components/ui/Container";
 
 import MediaImage from
   "@/components/media/MediaImage";
@@ -61,13 +66,17 @@ function getSitePath(
     : "/";
 }
 
-/* Pre-render registered public pages */
+/* =========================================================
+   PRE-RENDER REGISTERED PUBLIC PAGES
+   ========================================================= */
 
 export function generateStaticParams() {
   const paths = new Set<string>(["/"]);
 
   for (const routeId of getPublishedRouteIds()) {
-    paths.add(getRoute(routeId).path);
+    paths.add(
+      getRoute(routeId).path
+    );
   }
 
   return Array.from(paths).map(
@@ -75,12 +84,16 @@ export function generateStaticParams() {
       slug:
         pathname === "/"
           ? []
-          : pathname.split("/").filter(Boolean),
+          : pathname
+              .split("/")
+              .filter(Boolean),
     })
   );
 }
 
-/* Automatic page metadata */
+/* =========================================================
+   AUTOMATIC PAGE METADATA
+   ========================================================= */
 
 export async function generateMetadata({
   params,
@@ -88,7 +101,9 @@ export async function generateMetadata({
   const { locale, slug } = await params;
 
   if (!isLocale(locale)) {
-    return buildNotFoundMetadata(DEFAULT_LOCALE);
+    return buildNotFoundMetadata(
+      DEFAULT_LOCALE
+    );
   }
 
   const routeId = getRouteIdByPath(
@@ -131,7 +146,9 @@ export async function generateMetadata({
   return buildNotFoundMetadata(locale);
 }
 
-/* Safe foundation preview */
+/* =========================================================
+   SAFE FOUNDATION PREVIEW
+   ========================================================= */
 
 function FoundationPreview({
   locale,
@@ -144,8 +161,12 @@ function FoundationPreview({
         <div className="mx-auto flex max-w-4xl flex-col items-center gap-7 text-center">
 
           <MediaImage
-            src={SITE_CONFIG.brand.logoSymbol}
-            alt={SITE_CONFIG.brand.logoAlt[locale]}
+            src={
+              SITE_CONFIG.brand.logoSymbol
+            }
+            alt={
+              SITE_CONFIG.brand.logoAlt[locale]
+            }
             locale={locale}
             aspect="square"
             fit="contain"
@@ -191,7 +212,9 @@ function FoundationPreview({
   );
 }
 
-/* Main localized page */
+/* =========================================================
+   MAIN LOCALIZED PAGE
+   ========================================================= */
 
 export default async function LocalizedPage({
   params,
@@ -221,12 +244,16 @@ export default async function LocalizedPage({
       !isSiteIndexingEnabled()
     ) {
       return (
-        <FoundationPreview locale={locale} />
+        <FoundationPreview
+          locale={locale}
+        />
       );
     }
 
     notFound();
   }
+
+  const route = getRoute(routeId);
 
   return (
     <>
@@ -237,6 +264,8 @@ export default async function LocalizedPage({
 
       {page.template === "home" ? (
         <HomePage page={page} />
+      ) : route.group === "investment" ? (
+        <InvestmentPage page={page} />
       ) : (
         <PageRenderer page={page} />
       )}
