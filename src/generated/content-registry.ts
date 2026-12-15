@@ -16,42 +16,44 @@ import page10 from "../content/en/investment/overview.page";
 import page11 from "../content/en/investment/philosophy.page";
 import page12 from "../content/en/investment/responsible-investment.page";
 import page13 from "../content/en/investment/value-creation.page";
-import page14 from "../content/en/opportunities/focus.page";
-import page15 from "../content/en/opportunities/geographical-focus.page";
-import page16 from "../content/en/opportunities/pipeline.page";
-import page17 from "../content/en/opportunities/prospecta-capitol.page";
-import page18 from "../content/en/opportunities/sectors.page";
-import page19 from "../content/en/services/asset-management.page";
-import page20 from "../content/en/services/development.page";
-import page21 from "../content/en/services/equipment-rental.page";
-import page22 from "../content/en/services/investment-holding.page";
-import page23 from "../content/en/services/overview.page";
-import page24 from "../content/en/services/strategic-advisory.page";
-import page25 from "../content/fr/about/chairmans-message.page";
-import page26 from "../content/fr/about/leadership.page";
-import page27 from "../content/fr/about/mission-vision-values.page";
-import page28 from "../content/fr/about/our-story.page";
-import page29 from "../content/fr/about/our-strengths.page";
-import page30 from "../content/fr/about/overview.page";
-import page31 from "../content/fr/about/team.page";
-import page32 from "../content/fr/home.page";
-import page33 from "../content/fr/investment/criteria.page";
-import page34 from "../content/fr/investment/lens.page";
-import page35 from "../content/fr/investment/overview.page";
-import page36 from "../content/fr/investment/philosophy.page";
-import page37 from "../content/fr/investment/responsible-investment.page";
-import page38 from "../content/fr/investment/value-creation.page";
-import page39 from "../content/fr/opportunities/focus.page";
-import page40 from "../content/fr/opportunities/geographical-focus.page";
-import page41 from "../content/fr/opportunities/pipeline.page";
-import page42 from "../content/fr/opportunities/prospecta-capitol.page";
-import page43 from "../content/fr/opportunities/sectors.page";
-import page44 from "../content/fr/services/asset-management.page";
-import page45 from "../content/fr/services/development.page";
-import page46 from "../content/fr/services/equipment-rental.page";
-import page47 from "../content/fr/services/investment-holding.page";
-import page48 from "../content/fr/services/overview.page";
-import page49 from "../content/fr/services/strategic-advisory.page";
+import page14 from "../content/en/opportunities/africa.page";
+import page15 from "../content/en/opportunities/focus.page";
+import page16 from "../content/en/opportunities/geographical-focus.page";
+import page17 from "../content/en/opportunities/pipeline.page";
+import page18 from "../content/en/opportunities/prospecta-capitol.page";
+import page19 from "../content/en/opportunities/sectors.page";
+import page20 from "../content/en/services/asset-management.page";
+import page21 from "../content/en/services/development.page";
+import page22 from "../content/en/services/equipment-rental.page";
+import page23 from "../content/en/services/investment-holding.page";
+import page24 from "../content/en/services/overview.page";
+import page25 from "../content/en/services/strategic-advisory.page";
+import page26 from "../content/fr/about/chairmans-message.page";
+import page27 from "../content/fr/about/leadership.page";
+import page28 from "../content/fr/about/mission-vision-values.page";
+import page29 from "../content/fr/about/our-story.page";
+import page30 from "../content/fr/about/our-strengths.page";
+import page31 from "../content/fr/about/overview.page";
+import page32 from "../content/fr/about/team.page";
+import page33 from "../content/fr/home.page";
+import page34 from "../content/fr/investment/criteria.page";
+import page35 from "../content/fr/investment/lens.page";
+import page36 from "../content/fr/investment/overview.page";
+import page37 from "../content/fr/investment/philosophy.page";
+import page38 from "../content/fr/investment/responsible-investment.page";
+import page39 from "../content/fr/investment/value-creation.page";
+import page40 from "../content/fr/opportunities/africa.page";
+import page41 from "../content/fr/opportunities/focus.page";
+import page42 from "../content/fr/opportunities/geographical-focus.page";
+import page43 from "../content/fr/opportunities/pipeline.page";
+import page44 from "../content/fr/opportunities/prospecta-capitol.page";
+import page45 from "../content/fr/opportunities/sectors.page";
+import page46 from "../content/fr/services/asset-management.page";
+import page47 from "../content/fr/services/development.page";
+import page48 from "../content/fr/services/equipment-rental.page";
+import page49 from "../content/fr/services/investment-holding.page";
+import page50 from "../content/fr/services/overview.page";
+import page51 from "../content/fr/services/strategic-advisory.page";
 
 export const GENERATED_PAGES: readonly PageContent[] = [
   page0,
@@ -104,4 +106,6 @@ export const GENERATED_PAGES: readonly PageContent[] = [
   page47,
   page48,
   page49,
+  page50,
+  page51,
 ];
