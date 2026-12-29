@@ -7,11 +7,11 @@ import { getAIAccessiblePages } from "@/lib/content/registry";
 
 const MAX_BODY_BYTES = 16 * 1024;
 const MAX_MESSAGE_LENGTH = 500;
-const MAX_HISTORY_MESSAGES = 6;
-const MAX_CONTEXT_PAGES = 5;
-const MAX_CONTEXT_CHARACTERS = 12_000;
-const MAX_OUTPUT_TOKENS = 500;
-const REQUEST_TIMEOUT_MS = 25_000;
+const MAX_HISTORY_MESSAGES = 4;
+const MAX_CONTEXT_PAGES = 4;
+const MAX_CONTEXT_CHARACTERS = 8_000;
+const MAX_OUTPUT_TOKENS = 450;
+const REQUEST_TIMEOUT_MS = 15_000;
 
 type ChatResponseBody = {
   ok: boolean;
@@ -29,7 +29,7 @@ type ChatMessage = {
 
 function jsonResponse(
   body: ChatResponseBody,
-  status = 200,
+  status = 200
 ): NextResponse {
   return NextResponse.json(body, {
     status,
@@ -39,8 +39,29 @@ function jsonResponse(
   });
 }
 
+function isRecord(
+  value: unknown
+): value is Record<string, unknown> {
+  return (
+    typeof value === "object" &&
+    value !== null &&
+    !Array.isArray(value)
+  );
+}
+
+function getString(
+  value: unknown,
+  maxLength = 2_000
+): string {
+  if (typeof value !== "string") {
+    return "";
+  }
+
+  return value.trim().slice(0, maxLength);
+}
+
 async function readLimitedBody(
-  request: NextRequest,
+  request: NextRequest
 ): Promise<string | null> {
   if (!request.body) {
     return "";
@@ -82,29 +103,8 @@ async function readLimitedBody(
   return new TextDecoder().decode(combined);
 }
 
-function isRecord(
-  value: unknown,
-): value is Record<string, unknown> {
-  return (
-    typeof value === "object" &&
-    value !== null &&
-    !Array.isArray(value)
-  );
-}
-
-function getString(
-  value: unknown,
-  maxLength = 2_000,
-): string {
-  if (typeof value !== "string") {
-    return "";
-  }
-
-  return value.trim().slice(0, maxLength);
-}
-
 function extractPageText(
-  page: ReturnType<typeof getAIAccessiblePages>[number],
+  page: ReturnType<typeof getAIAccessiblePages>[number]
 ): string {
   const parts: string[] = [
     page.title,
@@ -114,17 +114,9 @@ function extractPageText(
   ];
 
   for (const section of page.sections ?? []) {
-    if (section.title) {
-      parts.push(section.title);
-    }
-
-    if (section.eyebrow) {
-      parts.push(section.eyebrow);
-    }
-
-    if (section.introduction) {
-      parts.push(section.introduction);
-    }
+    if (section.title) parts.push(section.title);
+    if (section.eyebrow) parts.push(section.eyebrow);
+    if (section.introduction) parts.push(section.introduction);
 
     if (section.paragraphs) {
       parts.push(...section.paragraphs);
@@ -136,13 +128,8 @@ function extractPageText(
 
     if (section.items) {
       for (const item of section.items) {
-        if (item.title) {
-          parts.push(item.title);
-        }
-
-        if (item.description) {
-          parts.push(item.description);
-        }
+        if (item.title) parts.push(item.title);
+        if (item.description) parts.push(item.description);
 
         if (item.paragraphs) {
           parts.push(...item.paragraphs);
@@ -152,13 +139,8 @@ function extractPageText(
 
     if (section.faqs) {
       for (const faq of section.faqs) {
-        if (faq.question) {
-          parts.push(faq.question);
-        }
-
-        if (faq.answer) {
-          parts.push(faq.answer);
-        }
+        if (faq.question) parts.push(faq.question);
+        if (faq.answer) parts.push(faq.answer);
       }
     }
   }
@@ -179,11 +161,11 @@ function normalizeText(value: string): string {
 
 function scorePage(
   page: ReturnType<typeof getAIAccessiblePages>[number],
-  query: string,
+  query: string
 ): number {
   const terms = normalizeText(query)
     .split(/\s+/)
-    .filter((term) => term.length >= 3);
+    .filter((term) => term.length >= 2);
 
   if (terms.length === 0) {
     return 0;
@@ -209,7 +191,7 @@ function scorePage(
 
 function buildWebsiteContext(
   locale: "en" | "fr",
-  query: string,
+  query: string
 ): {
   context: string;
   sources: Array<{ title: string; href: string }>;
@@ -253,9 +235,7 @@ function buildWebsiteContext(
   return { context, sources };
 }
 
-function validateHistory(
-  value: unknown,
-): ChatMessage[] {
+function validateHistory(value: unknown): ChatMessage[] {
   if (!Array.isArray(value)) {
     return [];
   }
@@ -287,7 +267,7 @@ function validateHistory(
 
 function buildSystemInstruction(
   locale: "en" | "fr",
-  websiteContext: string,
+  websiteContext: string
 ): string {
   const scope = AI_CONFIG.allowedScope.join(", ");
   const prohibited = AI_CONFIG.prohibitedScope.join(", ");
@@ -298,7 +278,8 @@ You are ${AI_CONFIG.name}, the official website assistant for ELF-PROSPECTA-SAS.
 Respond in ${locale === "fr" ? "French" : "English"}.
 
 ROLE AND SCOPE
-You help visitors understand the company's published information, services, investment approach, governance, partnerships, and website content.
+Help visitors understand the company's published information, services, investment approach, governance, partnerships, and website content.
+
 Relevant published topics include:
 ${scope}
 
@@ -330,7 +311,7 @@ export async function POST(request: NextRequest) {
     if (!contentType.toLowerCase().includes("application/json")) {
       return jsonResponse(
         { ok: false, message: "Invalid request format." },
-        415,
+        415
       );
     }
 
@@ -346,7 +327,7 @@ export async function POST(request: NextRequest) {
       ) {
         return jsonResponse(
           { ok: false, message: "Request is too large." },
-          413,
+          413
         );
       }
     }
@@ -356,7 +337,7 @@ export async function POST(request: NextRequest) {
     if (rawBody === null) {
       return jsonResponse(
         { ok: false, message: "Request is too large." },
-        413,
+        413
       );
     }
 
@@ -367,14 +348,14 @@ export async function POST(request: NextRequest) {
     } catch {
       return jsonResponse(
         { ok: false, message: "Invalid request data." },
-        400,
+        400
       );
     }
 
     if (!isRecord(body)) {
       return jsonResponse(
         { ok: false, message: "Invalid request data." },
-        400,
+        400
       );
     }
 
@@ -384,14 +365,7 @@ export async function POST(request: NextRequest) {
     if (!message) {
       return jsonResponse(
         { ok: false, message: "Please enter a message." },
-        400,
-      );
-    }
-
-    if (message.length > MAX_MESSAGE_LENGTH) {
-      return jsonResponse(
-        { ok: false, message: "Your message is too long." },
-        400,
+        400
       );
     }
 
@@ -399,15 +373,16 @@ export async function POST(request: NextRequest) {
     const model = process.env.GEMINI_MODEL?.trim();
 
     if (!apiKey || !model) {
-      console.error("Website assistant configuration is missing GEMINI_API_KEY or GEMINI_MODEL.");
+      console.error(
+        "Website assistant configuration is missing GEMINI_API_KEY or GEMINI_MODEL."
+      );
 
       return jsonResponse(
         {
           ok: false,
-          message:
-            "The assistant is not configured yet. Please try again later.",
+          message: "The assistant is temporarily unavailable.",
         },
-        503,
+        503
       );
     }
 
@@ -428,7 +403,7 @@ export async function POST(request: NextRequest) {
     const controller = new AbortController();
     const timeout = setTimeout(
       () => controller.abort(),
-      REQUEST_TIMEOUT_MS,
+      REQUEST_TIMEOUT_MS
     );
 
     let geminiResponse: Response;
@@ -457,17 +432,16 @@ export async function POST(request: NextRequest) {
           }),
           signal: controller.signal,
           cache: "no-store",
-        },
+        }
       );
     } catch (error) {
       if (error instanceof Error && error.name === "AbortError") {
         return jsonResponse(
           {
             ok: false,
-            message:
-              "The assistant took too long to respond. Please try again.",
+            message: "The assistant took too long to respond. Please try again.",
           },
-          504,
+          504
         );
       }
 
@@ -476,10 +450,9 @@ export async function POST(request: NextRequest) {
       return jsonResponse(
         {
           ok: false,
-          message:
-            "The assistant could not connect right now. Please try again.",
+          message: "The assistant could not connect right now. Please try again.",
         },
-        502,
+        502
       );
     } finally {
       clearTimeout(timeout);
@@ -491,7 +464,7 @@ export async function POST(request: NextRequest) {
       console.error(
         "Gemini API request failed:",
         geminiResponse.status,
-        errorText.slice(0, 1_000),
+        errorText.slice(0, 1_000)
       );
 
       return jsonResponse(
@@ -502,7 +475,7 @@ export async function POST(request: NextRequest) {
               ? "The assistant is receiving too many requests. Please try again shortly."
               : "The assistant could not respond right now. Please try again.",
         },
-        geminiResponse.status === 429 ? 429 : 502,
+        geminiResponse.status === 429 ? 429 : 502
       );
     }
 
@@ -514,7 +487,7 @@ export async function POST(request: NextRequest) {
           ok: false,
           message: "The assistant returned an invalid response.",
         },
-        502,
+        502
       );
     }
 
@@ -530,7 +503,7 @@ export async function POST(request: NextRequest) {
           ok: false,
           message: "The assistant could not generate an answer. Please try again.",
         },
-        502,
+        502
       );
     }
 
@@ -547,7 +520,7 @@ export async function POST(request: NextRequest) {
           ok: false,
           message: "The assistant could not generate an answer. Please try again.",
         },
-        502,
+        502
       );
     }
 
@@ -559,7 +532,7 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error(
       "Website assistant route failed:",
-      error instanceof Error ? error.message : "Unknown server error",
+      error instanceof Error ? error.message : "Unknown server error"
     );
 
     return jsonResponse(
@@ -567,7 +540,7 @@ export async function POST(request: NextRequest) {
         ok: false,
         message: "An unexpected error occurred. Please try again.",
       },
-      500,
+      500
     );
   }
 }
