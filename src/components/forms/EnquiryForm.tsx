@@ -6,6 +6,7 @@ import {
   type FormEvent,
 } from "react";
 
+import Script from "next/script";
 import Link from "next/link";
 
 import {
@@ -32,6 +33,14 @@ import {
 import Container from "@/components/ui/Container";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { cn } from "@/lib/utils";
+
+declare global {
+  interface Window {
+    turnstile?: {
+      reset: () => void;
+    };
+  }
+}
 
 /* =========================================================
    FORM INTERFACES
@@ -123,68 +132,68 @@ export default function EnquiryForm({
   const fieldClass = (name: keyof EnquiryPayload) =>
     cn(
       "form-field w-full",
-      errors[name] && "border-red-600"
+      errors[name] && "border-red-600",
     );
 
   const genericError = t(
     "Please check this field.",
-    "Veuillez vérifier ce champ."
+    "Veuillez vérifier ce champ.",
   );
 
   const validationMessages: FieldErrors = {
     firstName: t(
       "Enter your first name (2–80 characters).",
-      "Saisissez votre prénom (2 à 80 caractères)."
+      "Saisissez votre prénom (2 à 80 caractères).",
     ),
 
     lastName: t(
       "Enter your last name (2–80 characters).",
-      "Saisissez votre nom (2 à 80 caractères)."
+      "Saisissez votre nom (2 à 80 caractères).",
     ),
 
     email: t(
       "Enter a valid email address.",
-      "Saisissez une adresse e-mail valide."
+      "Saisissez une adresse e-mail valide.",
     ),
 
     country: t(
       "Enter your country of residence.",
-      "Saisissez votre pays de résidence."
+      "Saisissez votre pays de résidence.",
     ),
 
     city: t(
       "Enter your city.",
-      "Saisissez votre ville."
+      "Saisissez votre ville.",
     ),
 
     phone: t(
       "Enter a valid telephone number or leave it blank.",
-      "Saisissez un numéro de téléphone valide ou laissez ce champ vide."
+      "Saisissez un numéro de téléphone valide ou laissez ce champ vide.",
     ),
 
     topic: t(
       "Select a relevant enquiry topic.",
-      "Sélectionnez un sujet pertinent."
+      "Sélectionnez un sujet pertinent.",
     ),
 
     projectName: t(
       "Enter the name of your business or project.",
-      "Saisissez le nom de votre entreprise ou projet."
+      "Saisissez le nom de votre entreprise ou projet.",
     ),
 
     stage: t(
       "Select the current project stage.",
-      "Sélectionnez le stade actuel du projet."
+      "Sélectionnez le stade actuel du projet.",
     ),
 
     message: t(
       "Enter a message of 20–4,000 characters.",
-      "Saisissez un message de 20 à 4 000 caractères."
+      "Saisissez un message de 20 à 4 000 caractères.",
     ),
 
     consent: t(
       "Please confirm your consent before continuing.",
-      "Veuillez confirmer votre consentement avant de continuer."
+      "Veuillez confirmer votre consentement avant de continuer.",
     ),
   };
 
@@ -207,7 +216,7 @@ export default function EnquiryForm({
       type?: "text" | "email" | "tel";
       autoComplete?: string;
       maxLength?: number;
-    } = {}
+    } = {},
   ) {
     return (
       <div>
@@ -248,7 +257,7 @@ export default function EnquiryForm({
      ======================================================= */
 
   async function handleSubmit(
-    event: FormEvent<HTMLFormElement>
+    event: FormEvent<HTMLFormElement>,
   ) {
     event.preventDefault();
 
@@ -317,6 +326,16 @@ export default function EnquiryForm({
       return;
     }
 
+    // Cloudflare Turnstile token is automatically added
+    // to FormData by its widget.
+    const turnstileToken =
+      getText("cf-turnstile-response");
+
+    if (!turnstileToken) {
+      setStatus("error");
+      return;
+    }
+
     setStatus("submitting");
 
     try {
@@ -331,8 +350,11 @@ export default function EnquiryForm({
 
           credentials: "same-origin",
 
-          body: JSON.stringify(parsed.data),
-        }
+          body: JSON.stringify({
+            ...parsed.data,
+            turnstileToken,
+          }),
+        },
       );
 
       const result: unknown =
@@ -349,8 +371,12 @@ export default function EnquiryForm({
       }
 
       form.reset();
+      window.turnstile?.reset();
       setStatus("success");
     } catch {
+      // Turnstile tokens are single-use.
+      // Reset the widget so the visitor can try again.
+      window.turnstile?.reset();
       setStatus("error");
     }
   }
@@ -358,22 +384,22 @@ export default function EnquiryForm({
   const feedback = {
     invalid: t(
       "Please review the highlighted fields.",
-      "Veuillez vérifier les champs signalés."
+      "Veuillez vérifier les champs signalés.",
     ),
 
     preview: t(
       "Validation successful. This form is in preview mode. No enquiry has been sent.",
-      "Validation réussie. Ce formulaire est en mode aperçu. Aucune demande n'a été envoyée."
+      "Validation réussie. Ce formulaire est en mode aperçu. Aucune demande n'a été envoyée.",
     ),
 
     success: t(
       "Thank you. Your enquiry has been submitted successfully.",
-      "Merci. Votre demande a été soumise avec succès."
+      "Merci. Votre demande a été soumise avec succès.",
     ),
 
     error: t(
-      "Your enquiry could not be submitted. Please try again later.",
-      "Votre demande n'a pas pu être soumise. Veuillez réessayer ultérieurement."
+      "Your enquiry could not be submitted or security verification is incomplete. Please complete the security check and try again.",
+      "Votre demande n'a pas pu être soumise ou la vérification de sécurité est incomplète. Veuillez compléter la vérification et réessayer.",
     ),
   };
 
@@ -394,11 +420,11 @@ export default function EnquiryForm({
               isOpportunity
                 ? t(
                     "Introduce Your Opportunity",
-                    "Présentez votre opportunité"
+                    "Présentez votre opportunité",
                   )
                 : t(
                     "Start a Conversation",
-                    "Engager une conversation"
+                    "Engager une conversation",
                   )
             }
 
@@ -406,17 +432,17 @@ export default function EnquiryForm({
               isOpportunity
                 ? t(
                     "Opportunity Submission",
-                    "Soumission d'une opportunité"
+                    "Soumission d'une opportunité",
                   )
                 : t(
                     "Send Us an Enquiry",
-                    "Envoyez-nous une demande"
+                    "Envoyez-nous une demande",
                   )
             }
 
             description={t(
               "Please complete the relevant information below. Fields marked with an asterisk are required.",
-              "Veuillez compléter les informations ci-dessous. Les champs marqués d'un astérisque sont obligatoires."
+              "Veuillez compléter les informations ci-dessous. Les champs marqués d'un astérisque sont obligatoires.",
             )}
           />
 
@@ -427,7 +453,7 @@ export default function EnquiryForm({
             >
               {t(
                 "Form preview: online enquiry delivery is not yet enabled. You can test validation, but no information will be transmitted.",
-                "Aperçu du formulaire : l'envoi des demandes en ligne n'est pas encore activé. Vous pouvez tester la validation, mais aucune information ne sera transmise."
+                "Aperçu du formulaire : l'envoi des demandes en ligne n'est pas encore activé. Vous pouvez tester la validation, mais aucune information ne sera transmise.",
               )}
             </div>
           )}
@@ -452,7 +478,7 @@ export default function EnquiryForm({
                     required: true,
                     autoComplete: "given-name",
                     maxLength: 80,
-                  }
+                  },
                 )}
 
                 {renderTextField(
@@ -462,19 +488,19 @@ export default function EnquiryForm({
                     required: true,
                     autoComplete: "family-name",
                     maxLength: 80,
-                  }
+                  },
                 )}
 
                 {renderTextField(
                   "country",
                   t(
                     "Country of Residence",
-                    "Pays de résidence"
+                    "Pays de résidence",
                   ),
                   {
                     required: true,
                     autoComplete: "country-name",
-                  }
+                  },
                 )}
 
                 {renderTextField(
@@ -483,7 +509,7 @@ export default function EnquiryForm({
                   {
                     required: true,
                     autoComplete: "address-level2",
-                  }
+                  },
                 )}
 
                 {renderTextField(
@@ -494,20 +520,20 @@ export default function EnquiryForm({
                     type: "email",
                     autoComplete: "email",
                     maxLength: 254,
-                  }
+                  },
                 )}
 
                 {renderTextField(
                   "phone",
                   t(
                     "Telephone Number (Optional)",
-                    "Téléphone (facultatif)"
+                    "Téléphone (facultatif)",
                   ),
                   {
                     type: "tel",
                     autoComplete: "tel",
                     maxLength: 40,
-                  }
+                  },
                 )}
               </div>
 
@@ -515,12 +541,12 @@ export default function EnquiryForm({
                 "organization",
                 t(
                   "Organization (Optional)",
-                  "Organisation (facultatif)"
+                  "Organisation (facultatif)",
                 ),
                 {
                   autoComplete: "organization",
                   maxLength: 160,
-                }
+                },
               )}
 
               <div>
@@ -547,7 +573,7 @@ export default function EnquiryForm({
                   <option value="" disabled>
                     {t(
                       "Select a topic",
-                      "Sélectionnez un sujet"
+                      "Sélectionnez un sujet",
                     )}
                   </option>
 
@@ -567,12 +593,12 @@ export default function EnquiryForm({
                     "projectName",
                     t(
                       "Business or Project Name",
-                      "Nom de l'entreprise ou du projet"
+                      "Nom de l'entreprise ou du projet",
                     ),
                     {
                       required: true,
                       maxLength: 160,
-                    }
+                    },
                   )}
 
                   <div>
@@ -582,7 +608,7 @@ export default function EnquiryForm({
                     >
                       {t(
                         "Current Project Stage",
-                        "Stade actuel du projet"
+                        "Stade actuel du projet",
                       )} *
                     </label>
 
@@ -602,7 +628,7 @@ export default function EnquiryForm({
                       <option value="" disabled>
                         {t(
                           "Select a stage",
-                          "Sélectionnez une étape"
+                          "Sélectionnez une étape",
                         )}
                       </option>
 
@@ -626,7 +652,7 @@ export default function EnquiryForm({
                   {isOpportunity
                     ? t(
                         "Describe Your Opportunity",
-                        "Décrivez votre opportunité"
+                        "Décrivez votre opportunité",
                       )
                     : t("Message", "Message")} *
                 </label>
@@ -642,11 +668,11 @@ export default function EnquiryForm({
                     isOpportunity
                       ? t(
                           "Describe the opportunity, target market, location and partnership or support sought.",
-                          "Décrivez l'opportunité, le marché cible, la localisation et le partenariat ou soutien recherché."
+                          "Décrivez l'opportunité, le marché cible, la localisation et le partenariat ou soutien recherché.",
                         )
                       : t(
                           "How can we help you?",
-                          "Comment pouvons-nous vous aider ?"
+                          "Comment pouvons-nous vous aider ?",
                         )
                   }
                   aria-invalid={Boolean(errors.message)}
@@ -657,7 +683,7 @@ export default function EnquiryForm({
                   }
                   className={cn(
                     fieldClass("message"),
-                    "resize-y"
+                    "resize-y",
                   )}
                 />
 
@@ -666,7 +692,7 @@ export default function EnquiryForm({
                 <p className="mt-2 text-xs text-text-secondary">
                   {t(
                     "Maximum 4,000 characters. Do not include confidential or sensitive information.",
-                    "Maximum 4 000 caractères. N'incluez pas d'informations confidentielles ou sensibles."
+                    "Maximum 4 000 caractères. N'incluez pas d'informations confidentielles ou sensibles.",
                   )}
                 </p>
               </div>
@@ -704,7 +730,7 @@ export default function EnquiryForm({
                   <span>
                     {t(
                       "I agree that ELF–PROSPECTA–SAS may use the information provided to review and respond to my enquiry.",
-                      "J'accepte qu'ELF–PROSPECTA–SAS utilise les informations fournies pour examiner ma demande et y répondre."
+                      "J'accepte qu'ELF–PROSPECTA–SAS utilise les informations fournies pour examiner ma demande et y répondre.",
                     )} *
                   </span>
                 </label>
@@ -718,11 +744,44 @@ export default function EnquiryForm({
                   >
                     {t(
                       "Read our Privacy Policy",
-                      "Lire notre politique de confidentialité"
+                      "Lire notre politique de confidentialité",
                     )}
                   </Link>
                 )}
               </div>
+
+              {/* Cloudflare Turnstile protection */}
+              {deliveryEnabled && (
+                <div className="space-y-2">
+                  <p className="text-sm font-medium text-brand-navy">
+                    {t(
+                      "Security Verification",
+                      "Vérification de sécurité",
+                    )}
+                  </p>
+
+                  <Script
+                    src="https://challenges.cloudflare.com/turnstile/v0/api.js"
+                    strategy="afterInteractive"
+                  />
+
+                  <div
+                    className="cf-turnstile"
+                    data-sitekey={
+                      process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
+                    }
+                    data-theme="light"
+                    data-size="flexible"
+                  />
+
+                  <p className="text-xs text-text-secondary">
+                    {t(
+                      "Please complete the security verification before submitting.",
+                      "Veuillez compléter la vérification de sécurité avant de soumettre.",
+                    )}
+                  </p>
+                </div>
+              )}
 
               {/* Submission control */}
               <button
@@ -756,11 +815,11 @@ export default function EnquiryForm({
                       : isOpportunity
                         ? t(
                             "Submit Opportunity",
-                            "Soumettre l'opportunité"
+                            "Soumettre l'opportunité",
                           )
                         : t(
                             "Send Enquiry",
-                            "Envoyer la demande"
+                            "Envoyer la demande",
                           )}
 
                     <ArrowUpRight
@@ -793,7 +852,7 @@ export default function EnquiryForm({
 
                     (status === "invalid" ||
                       status === "error") &&
-                      "border-red-200 bg-red-50 text-red-800"
+                      "border-red-200 bg-red-50 text-red-800",
                   )}
                 >
                   {status === "success" ? (
@@ -822,7 +881,7 @@ export default function EnquiryForm({
             <p>
               {t(
                 "This form is for initial enquiries only. Submitting an enquiry does not establish an investment agreement or guarantee financing.",
-                "Ce formulaire est destiné aux demandes initiales uniquement. Une soumission ne constitue pas un accord d'investissement et ne garantit pas un financement."
+                "Ce formulaire est destiné aux demandes initiales uniquement. Une soumission ne constitue pas un accord d'investissement et ne garantit pas un financement.",
               )}
             </p>
           </div>

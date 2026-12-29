@@ -39,6 +39,9 @@ import SiteSearch from
 import FloatingWhatsApp from
   "@/components/contact/FloatingWhatsApp";
 
+import WebsiteAssistant from
+  "@/components/ai/WebsiteAssistant";
+
 /* =========================================================
    ELF-PROSPECTA-SAS
    Permanent localized root layout
@@ -210,6 +213,14 @@ export default async function LocaleLayout({
           <FloatingWhatsApp
             locale={locale}
           />
+
+          {/* Global bilingual AI website assistant */}
+
+          {FEATURE_CONFIG.assistant.enabled && (
+            <WebsiteAssistant
+              locale={locale}
+            />
+          )}
 
         </div>
       </body>
