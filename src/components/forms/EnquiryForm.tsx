@@ -6,7 +6,6 @@ import {
   type FormEvent,
 } from "react";
 
-import Script from "next/script";
 import Link from "next/link";
 
 import {
@@ -33,14 +32,6 @@ import {
 import Container from "@/components/ui/Container";
 import SectionHeading from "@/components/ui/SectionHeading";
 import { cn } from "@/lib/utils";
-
-declare global {
-  interface Window {
-    turnstile?: {
-      reset: () => void;
-    };
-  }
-}
 
 /* =========================================================
    FORM INTERFACES
@@ -326,16 +317,6 @@ export default function EnquiryForm({
       return;
     }
 
-    // Cloudflare Turnstile token is automatically added
-    // to FormData by its widget.
-    const turnstileToken =
-      getText("cf-turnstile-response");
-
-    if (!turnstileToken) {
-      setStatus("error");
-      return;
-    }
-
     setStatus("submitting");
 
     try {
@@ -350,10 +331,7 @@ export default function EnquiryForm({
 
           credentials: "same-origin",
 
-          body: JSON.stringify({
-            ...parsed.data,
-            turnstileToken,
-          }),
+          body: JSON.stringify(parsed.data),
         },
       );
 
@@ -371,12 +349,8 @@ export default function EnquiryForm({
       }
 
       form.reset();
-      window.turnstile?.reset();
       setStatus("success");
     } catch {
-      // Turnstile tokens are single-use.
-      // Reset the widget so the visitor can try again.
-      window.turnstile?.reset();
       setStatus("error");
     }
   }
@@ -398,8 +372,8 @@ export default function EnquiryForm({
     ),
 
     error: t(
-      "Your enquiry could not be submitted or security verification is incomplete. Please complete the security check and try again.",
-      "Votre demande n'a pas pu être soumise ou la vérification de sécurité est incomplète. Veuillez compléter la vérification et réessayer.",
+      "We could not submit your enquiry. Please try again or contact us directly.",
+      "Nous n'avons pas pu envoyer votre demande. Veuillez réessayer ou nous contacter directement.",
     ),
   };
 
@@ -749,39 +723,6 @@ export default function EnquiryForm({
                   </Link>
                 )}
               </div>
-
-              {/* Cloudflare Turnstile protection */}
-              {deliveryEnabled && (
-                <div className="space-y-2">
-                  <p className="text-sm font-medium text-brand-navy">
-                    {t(
-                      "Security Verification",
-                      "Vérification de sécurité",
-                    )}
-                  </p>
-
-                  <Script
-                    src="https://challenges.cloudflare.com/turnstile/v0/api.js"
-                    strategy="afterInteractive"
-                  />
-
-                  <div
-                    className="cf-turnstile"
-                    data-sitekey={
-                      process.env.NEXT_PUBLIC_TURNSTILE_SITE_KEY
-                    }
-                    data-theme="light"
-                    data-size="flexible"
-                  />
-
-                  <p className="text-xs text-text-secondary">
-                    {t(
-                      "Please complete the security verification before submitting.",
-                      "Veuillez compléter la vérification de sécurité avant de soumettre.",
-                    )}
-                  </p>
-                </div>
-              )}
 
               {/* Submission control */}
               <button
