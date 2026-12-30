@@ -1,4 +1,3 @@
-
 import "server-only";
 
 import { NextRequest, NextResponse } from "next/server";
@@ -6,10 +5,7 @@ import { enquirySchema } from "@/lib/forms/enquiry";
 
 const MAX_BODY_BYTES = 12 * 1024;
 const BREVO_API_URL = "https://api.brevo.com/v3/smtp/email";
-const TURNSTILE_VERIFY_URL =
-  "https://challenges.cloudflare.com/turnstile/v0/siteverify";
-
-const REQUEST_TIMEOUT_MS = 10_000;
+const REQUEST_TIMEOUT_MS = 15_000;
 
 type JsonResponseBody = {
   ok: boolean;
@@ -43,9 +39,7 @@ async function readLimitedBody(
     while (true) {
       const { done, value } = await reader.read();
 
-      if (done) {
-        break;
-      }
+      if (done) break;
 
       totalBytes += value.byteLength;
 
@@ -71,63 +65,10 @@ async function readLimitedBody(
   return new TextDecoder().decode(combined);
 }
 
-async function verifyTurnstileToken(
-  token: string,
-  secret: string,
-  remoteIp?: string,
-): Promise<boolean> {
-  const controller = new AbortController();
-  const timeout = setTimeout(
-    () => controller.abort(),
-    REQUEST_TIMEOUT_MS,
-  );
-
-  try {
-    const formData = new URLSearchParams({
-      secret,
-      response: token,
-    });
-
-    if (remoteIp) {
-      formData.set("remoteip", remoteIp);
-    }
-
-    const response = await fetch(TURNSTILE_VERIFY_URL, {
-      method: "POST",
-      headers: {
-        "content-type": "application/x-www-form-urlencoded",
-      },
-      body: formData.toString(),
-      signal: controller.signal,
-      cache: "no-store",
-    });
-
-    if (!response.ok) {
-      return false;
-    }
-
-    const result: unknown = await response.json();
-
-    if (
-      typeof result !== "object" ||
-      result === null ||
-      !("success" in result)
-    ) {
-      return false;
-    }
-
-    return result.success === true;
-  } catch {
-    return false;
-  } finally {
-    clearTimeout(timeout);
-  }
-}
-
 export async function POST(request: NextRequest) {
   try {
-    // Accept JSON requests only.
-    const contentType = request.headers.get("content-type") ?? "";
+    const contentType =
+      request.headers.get("content-type") ?? "";
 
     if (!contentType.toLowerCase().includes("application/json")) {
       return jsonResponse(
@@ -136,8 +77,8 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Reject oversized requests when Content-Length is supplied.
-    const contentLengthHeader = request.headers.get("content-length");
+    const contentLengthHeader =
+      request.headers.get("content-length");
 
     if (contentLengthHeader) {
       const contentLength = Number(contentLengthHeader);
@@ -154,7 +95,6 @@ export async function POST(request: NextRequest) {
       }
     }
 
-    // Enforce the body-size limit even if Content-Length is absent.
     const rawBody = await readLimitedBody(request);
 
     if (rawBody === null) {
@@ -164,7 +104,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Parse incoming JSON.
     let body: unknown;
 
     try {
@@ -187,28 +126,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const submittedBody = body as Record<string, unknown>;
-
-    // Extract the security token before schema validation.
-    // The enquiry schema validates the form fields separately.
-    const turnstileToken = submittedBody.turnstileToken;
-
-    if (
-      typeof turnstileToken !== "string" ||
-      !turnstileToken.trim()
-    ) {
-      return jsonResponse(
-        {
-          ok: false,
-          message:
-            "Security verification is incomplete. Please try again.",
-        },
-        400,
-      );
-    }
-
-    // Validate using the same schema as the existing enquiry form.
-    const validation = enquirySchema.safeParse(submittedBody);
+    const validation = enquirySchema.safeParse(body);
 
     if (!validation.success) {
       return jsonResponse(
@@ -225,11 +143,10 @@ export async function POST(request: NextRequest) {
 
     // Honeypot spam protection.
     if (data.website?.trim()) {
-      // Return a generic success response without sending an email.
       return jsonResponse({ ok: true });
     }
 
-    // Require explicit consent on the server.
+    // Require explicit privacy consent.
     if (!data.consent) {
       return jsonResponse(
         {
@@ -241,50 +158,17 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Read Turnstile credentials from the server environment.
-    const turnstileSecret = process.env.TURNSTILE_SECRET_KEY;
+    const apiKey = process.env.BREVO_API_KEY?.trim();
+    const contactEmail = process.env.CONTACT_EMAIL?.trim();
+    const senderEmail = process.env.BREVO_SENDER_EMAIL?.trim();
+    const senderName = process.env.BREVO_SENDER_NAME?.trim();
 
-    if (!turnstileSecret) {
-      return jsonResponse(
-        {
-          ok: false,
-          message:
-            "The security verification service is temporarily unavailable. Please try again later.",
-        },
-        503,
-      );
-    }
-
-    // Verify the token with Cloudflare before sending any email.
-    const forwardedFor = request.headers.get("x-forwarded-for");
-    const remoteIp = forwardedFor
-      ?.split(",")[0]
-      ?.trim();
-
-    const turnstileVerified = await verifyTurnstileToken(
-      turnstileToken,
-      turnstileSecret,
-      remoteIp,
-    );
-
-    if (!turnstileVerified) {
-      return jsonResponse(
-        {
-          ok: false,
-          message:
-            "Security verification failed or expired. Please verify again and resubmit.",
-        },
-        403,
-      );
-    }
-
-    // Read Brevo credentials and configuration.
-    const apiKey = process.env.BREVO_API_KEY;
-    const contactEmail = process.env.CONTACT_EMAIL;
-    const senderEmail = process.env.BREVO_SENDER_EMAIL;
-    const senderName = process.env.BREVO_SENDER_NAME;
-
-    if (!apiKey || !contactEmail || !senderEmail || !senderName) {
+    if (
+      !apiKey ||
+      !contactEmail ||
+      !senderEmail ||
+      !senderName
+    ) {
       return jsonResponse(
         {
           ok: false,
@@ -321,8 +205,8 @@ export async function POST(request: NextRequest) {
       data.message,
     ].join("\n");
 
-    // Prevent the request from waiting indefinitely on Brevo.
     const controller = new AbortController();
+
     const timeout = setTimeout(
       () => controller.abort(),
       REQUEST_TIMEOUT_MS,
@@ -364,7 +248,6 @@ export async function POST(request: NextRequest) {
     }
 
     if (!brevoResponse.ok) {
-      // Never expose the Brevo response or submitted personal data.
       return jsonResponse(
         {
           ok: false,
@@ -375,7 +258,6 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Matches the response contract expected by EnquiryForm.tsx.
     return jsonResponse({ ok: true });
   } catch {
     return jsonResponse(
